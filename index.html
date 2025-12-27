@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>BATANGTUROK KEY</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none}
+body{
+    background:black;
+    color:#00ff9c;
+    font-family:monospace;
+    overflow:hidden;
+}
+canvas#matrix{
+    position:fixed;inset:0;z-index:-2
+}
+.container{
+    position:absolute;top:50%;left:50%;
+    transform:translate(-50%,-50%);
+    background:#020617ee;
+    padding:20px;border-radius:14px;
+    width:350px;text-align:center;
+    box-shadow:0 0 40px var(--neon,#00ff9c);
+    animation:pulse 3s infinite;
+}
+@keyframes pulse{
+    0%{box-shadow:0 0 20px var(--neon,#00ff9c)}
+    50%{box-shadow:0 0 45px var(--neon,#00ff9c)}
+}
+h1{font-size:15px;margin-bottom:10px}
+#keyCanvas{background:black;border-radius:6px;margin:10px 0}
+button{
+    width:100%;padding:10px;margin-top:8px;
+    border:none;border-radius:6px;
+    background:var(--neon,#00ff9c);
+    color:black;font-weight:bold;cursor:pointer
+}
+.secondary{background:#334155;color:white}
+.info{font-size:11px;opacity:.8;margin-top:4px}
+.toast{
+    position:fixed;bottom:20px;left:50%;
+    transform:translateX(-50%);
+    background:#020617;padding:10px 20px;
+    border-radius:6px;display:none;
+    box-shadow:0 0 20px var(--neon,#00ff9c)
+}
+.hidden{display:none}
+</style>
+</head>
+
+<body oncontextmenu="return false">
+
+<canvas id="matrix"></canvas>
+
+<div class="container" id="box">
+    <h1>BATANGTUROK KEY</h1>
+
+    <canvas id="keyCanvas" width="280" height="50"></canvas>
+
+    <button id="revealBtn">REVEAL KEY</button>
+    <button id="copyBtn">COPY KEY</button>
+    <button class="secondary" onclick="toggleMinimal()">MINIMAL MODE</button>
+    <button class="secondary" onclick="toggleFullscreen()">FULLSCREEN</button>
+    <button class="secondary" onclick="switchNeon()">SWITCH NEON</button>
+    <button class="secondary" onclick="toggleSound()">SOUND</button>
+
+    <div class="info">Copies: <span id="count">0</span>/3</div>
+    <div class="info">Reveals: <span id="revealCount">0</span></div>
+</div>
+
+<div class="toast" id="toast">✔ COPIED</div>
+
+<script>
+/* ================= CONFIG ================= */
+const KEY="BATANGTUROKV2";
+const FAKE="XXXX-XXXX-XXXX";
+let revealed=false, cooldown=false;
+let copies=+localStorage.copies||0;
+let reveals=+localStorage.reveals||0;
+let devtools=false, sound=true;
+const neonColors=["#00ff9c","#00c3ff","#a855f7","#f43f5e"];
+
+/* ================= MATRIX ================= */
+const m=document.getElementById("matrix"),c=m.getContext("2d");
+m.width=innerWidth;m.height=innerHeight;
+let drops=Array(Math.floor(m.width/15)).fill(1);
+setInterval(()=>{
+c.fillStyle="rgba(0,0,0,.1)";
+c.fillRect(0,0,m.width,m.height);
+c.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--neon');
+c.font="15px monospace";
+drops.forEach((y,i)=>{
+let t=String.fromCharCode(0x30A0+Math.random()*96);
+c.fillText(t,i*15,y*15);
+drops[i]=y*15>m.height&&Math.random()>0.975?0:y+1;
+});
+},50);
+
+/* ================= KEY CANVAS ================= */
+const kc=keyCanvas,kctx=kc.getContext("2d");
+function draw(text){
+kctx.clearRect(0,0,kc.width,kc.height);
+kctx.font=`20px ${["monospace","Courier","Arial"][Math.random()*3|0]}`;
+kctx.fillStyle="var(--neon)";
+kctx.textAlign="center";
+kctx.fillText(text,kc.width/2,32);
+}
+draw("**************");
+
+/* ================= REVEAL ================= */
+revealBtn.onclick=()=>{
+revealed=!revealed;
+if(revealed){
+reveals++;localStorage.reveals=reveals;
+revealCount.textContent=reveals;
+animate(KEY);
+setTimeout(()=>{revealed=false;draw("**************")},5000);
+}else draw("**************");
+};
+function animate(txt){
+let i=0,str="";
+let iv=setInterval(()=>{
+str+=txt[i++];
+draw(devtools?FAKE:str);
+if(i>=txt.length)clearInterval(iv);
+},80);
+}
+
+/* ================= COPY ================= */
+copyBtn.onclick=()=>{
+if(cooldown||copies>=3)return;
+navigator.clipboard.writeText(KEY);
+copies++;localStorage.copies=copies;
+count.textContent=copies;
+if(navigator.vibrate)navigator.vibrate(120);
+toast();
+setTimeout(()=>navigator.clipboard.writeText("FAKE"),3000);
+cooldown=true;
+setTimeout(()=>cooldown=false,5000);
+};
+
+/* ================= TOAST ================= */
+function toast(){
+toastEl.style.display="block";
+setTimeout(()=>toastEl.style.display="none",2000);
+}
+const toastEl=document.getElementById("toast");
+
+/* ================= DEVTOOLS ================= */
+setInterval(()=>{
+devtools=
+outerWidth-innerWidth>160||
+outerHeight-innerHeight>160;
+},500);
+
+/* ================= HIDE ON LEAVE ================= */
+document.addEventListener("mouseleave",()=>{
+revealed=false;draw("**************");
+});
+
+/* ================= UI TOGGLES ================= */
+function toggleMinimal(){box.classList.toggle("hidden")}
+function toggleFullscreen(){
+document.fullscreenElement?
+document.exitFullscreen():
+document.documentElement.requestFullscreen();
+}
+function switchNeon(){
+document.documentElement.style.setProperty(
+"--neon",neonColors[Math.random()*neonColors.length|0]
+);
+}
+function toggleSound(){sound=!sound}
+
+/* ================= PWA BASIC ================= */
+if("serviceWorker"in navigator){
+navigator.serviceWorker.register(URL.createObjectURL(new Blob([`
+self.addEventListener('fetch',e=>e.respondWith(fetch(e.request).catch(()=>new Response("Offline"))));
+`],{type:"text/javascript"})));
+}
+
+/* ================= ANTI KEYS ================= */
+document.addEventListener("keydown",e=>{
+if(e.key==="F12"||(e.ctrlKey&&e.shiftKey)||e.ctrlKey&&e.key==="u")e.preventDefault();
+});
+</script>
+
+</body>
+</html>
